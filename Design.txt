@@ -1,0 +1,137 @@
+Core building blocks
+Network discovery & inventory (what’s on the wire):
+
+Auvik, NinjaOne, Lansweeper, WhatsUp Gold, Ivanti, Checkmk all auto‑discover devices, build inventory, and generate live topology maps.
+
+These will document switches, routers, firewalls, servers, VMs, IPs, and often installed software and services.
+
+CMDB + dependency mapping (infrastructure & app relationships):
+
+Device42, Virima, BMC Discovery, ServiceNow Discovery, Cloud-aware, etc. auto‑discover CIs then map relationships based on traffic flows, agents, and API calls.
+
+They can show “this web server talks to that app server, to that database,” feeding a CMDB and service maps.
+
+Application dependency / data‑flow mapping (code & data paths):
+
+Application dependency mapping tools analyze services, code, configs, and runtime communications to visualize how components interact and where data flows.
+
+Examples include Device42’s application dependency flow maps and BMC’s app dependency mapping; they use flow capture, agents, and integrations to trace data paths through apps.
+
+Tools worth evaluating for your use case
+Here’s a focused list aligned with “network inventory → app flows → data paths”:
+
+Tool / Suite	What it’s strong at	Gaps vs your goal
+Device42	Comprehensive auto‑discovery across physical/virtual/cloud, plus detailed application dependency flow mapping of real data exchanges.
+Does not parse arbitrary app code deeply; focuses on services, flows, and infra.
+BMC Discovery (Helix)	Strong discovery and extensive dependency library for app/service mapping across environments.
+Similar: great runtime/service mapping, limited code‑level path tracing.
+Virima	CMDB discovery with relationship and dependency mapping, good for data‑center migrations and impact analysis.
+Less focused on in‑code data flows, more on infra/service relationships.
+Auvik / NinjaOne / Lansweeper	Automated network discovery, inventory, and documentation (devices, interfaces, topologies).
+Need another tool for app‑level data paths and code mapping.
+Checkmk	Monitoring + topology mapping with inventory‑style documentation.
+More monitoring‑centric; not native code/data‑flow tracing.
+Ivanti Discovery	Broad asset discovery and inventory with license/vuln context.
+Not designed to trace per‑app data paths.
+Code‑level and data‑path mapping
+To truly “document a device’s code and data paths,” you usually layer in:
+
+Static analysis / SCA / code‑intelligence tools that map internal module calls, external APIs, and data‑flow through code, configs, and CI pipelines.
+
+Runtime tracing / APM (e.g., app dependency mapping solutions, APM agents) to correlate code components with actual service calls and network flows, then push that into your CMDB or dependency maps.
+
+Many orgs therefore use:
+
+Network discovery + CMDB discovery (e.g., Device42 or BMC Discovery).
+
+Application dependency mapping (often same product or an APM) for runtime data paths.
+
+Optional static code/dependency analysis integrated into that view.
+
+Practical starting points
+If you want something you can drive from infra:
+
+Evaluate Device42 or BMC Discovery as your primary discovery + dependency mapping engine; they’re closest to “sequentially document infra and data paths.”
+
+If you prefer network‑first and already have monitoring, pair something like Auvik or Checkmk for network documentation with a CMDB/discovery tool (Virima, Device42, or ServiceNow Discovery) for dependency mapping.
+
+Given your environment, what’s the primary scope: just your on‑prem LAN/datacenter, or do you also need to include public cloud services in these maps?
+
+are any of these solutions open source or free?
+
+Most of the “all‑in‑one” discovery + dependency‑mapping suites (Device42, BMC Discovery, Virima, Faddom, Dynatrace, etc.) are commercial and not open source; at best they offer trials, not free full use. For what you want, the open‑source/free story is strongest on the network‑inventory side, and weaker (but not zero) on app/data‑path mapping.
+
+Open‑source / free network discovery & inventory
+Nmap / Zenmap – Free, open‑source network scanner that can discover hosts, ports, services, OS fingerprints; Zenmap adds a GUI and basic topology visualization.
+
+OpenNMS – Open‑source network management platform with automatic discovery, inventory, and performance monitoring.
+
+Cacti – Free/open‑source; can auto‑discover devices and build inventory/topology while graphing performance.
+
+Kuwaiba Open Network Inventory – Open‑source network and service inventory platform designed specifically to model/manage network assets.
+
+Wireshark – Free/open‑source packet analyzer; great for deep protocol and flow inspection, though not an inventory system by itself.
+
+These can give you solid “what do we have, where is it, how is it connected?” at zero license cost.
+
+Open / free options for dependencies & data paths
+True enterprise‑grade application‑dependency mapping tools (Device42, BMC Helix Discovery, Dynatrace, Faddom, etc.) are commercial.
+
+Some observability stacks (e.g., Prometheus, some distributed tracing projects like Pinpoint) are open source and can infer service relationships, but usually require you to instrument apps and build the “map” yourself or via add‑ons.
+
+For code‑level dependency mapping, tools like Google’s Open Source Insights (deps.dev) help visualize library dependencies in OSS projects, but that’s different from end‑to‑end infra + runtime data‑flow mapping in your environment.
+
+What this means in practice
+For a mostly free/open approach, you’d typically combine:
+
+An open‑source network discovery/inventory (e.g., Nmap/OpenNMS/Kuwaiba/Cacti).
+
+An OSS monitoring/tracing stack (Prometheus + something like Jaeger/Zipkin/Pinpoint) to infer service relationships.
+
+Your own documentation/CMDB (could be open‑source like Snipe‑IT for assets) to tie it together.
+
+If you want a relatively turnkey, visual “click once, see app/data paths” experience, you’re realistically in commercial territory.
+
+Given your tolerance for building/maintaining an open‑source stack: would you rather assemble several free tools yourself, or are you open to paying for one focused dependency‑mapping product and using open‑source only for the basic network inventory layer?
+
+Prefer assemble open source stack myself
+Completed 2 steps
+Yes—if you want to assemble an open-source stack yourself, you can get very close for inventory + topology + service/data-flow visibility, but you’ll usually combine 3–4 tools rather than buying one suite.
+
+Good OSS stack
+A practical open-source stack for your goal would be:
+
+NetBox for source-of-truth inventory and documentation of sites, racks, devices, interfaces, IPs, VLANs, circuits, and relationships.
+
+NetBox Discovery or your own import automation for populating and reconciling discovered network devices into NetBox.
+
+OpenNMS for continuous discovery, monitoring, and topology awareness across the network.
+
+Jaeger or Zipkin for service-to-service tracing when you need to document application/data paths across instrumented apps.
+
+That gives you a layered model: discover → normalize into inventory → monitor changes → trace application flows.
+
+Best fit by job
+Need	Best open-source fit
+Need	Best open-source fit
+Network inventory / documentation	NetBox as the central source of truth.
+Network scanning / discovery	OpenNMS for ongoing discovery; Nmap for targeted scans and validation.
+Auto-populating inventory	NetBox Discovery, or custom Ansible/API imports into NetBox.
+Service/data-path mapping	Jaeger or Zipkin if the applications can be instrumented for tracing.
+Deep packet verification	Wireshark for protocol-level validation and troubleshooting.
+What I’d recommend
+For an on-prem, self-hosted environment like yours, I’d start with NetBox + OpenNMS + Nmap, then add Jaeger only for apps where you truly need runtime dependency visibility. That keeps the core stack maintainable while still letting you document devices, interfaces, and service relationships without jumping straight into a heavyweight commercial CMDB.
+
+Realistic limits
+Open-source does well at documenting network devices, interfaces, IP space, and monitored service relationships. Open-source does less well at automatic “click once and map every code path and every data path” unless your apps are instrumented, because tools like Jaeger and Zipkin depend on trace data being emitted by the applications or middleware.
+
+Suggested rollout
+Stand up NetBox as your canonical inventory and documentation platform.
+
+Use OpenNMS for continuous discovery and monitoring, and reconcile discovered assets into NetBox.
+
+Use Nmap for subnet-by-subnet validation and for finding unmanaged or undocumented devices.
+
+Add Jaeger only for the applications where documenting request/data flow actually matters, such as web app → API → database paths.
+
+If you want, I can give you a concrete reference architecture for this stack in your environment, including where NetBox, OpenNMS, Nmap jobs, and tracing collectors should live.
