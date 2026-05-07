@@ -527,8 +527,6 @@ def export_itop_csvs(outdir, hosts, org_name='Demo', location_name=None, brand_n
         }
         rows['PhysicalInterface'].append(iface)
     for class_name, header in schemas.items():
-        if not rows[class_name]:
-            continue
         path = itop_dir / f'{class_name}.csv'
         with path.open('w', newline='', encoding='utf-8') as f:
             w = csv.DictWriter(f, fieldnames=header)
