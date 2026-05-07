@@ -581,9 +581,10 @@ def run_scan(args):
         else:
             args.enable_winrm = False
     if args.enable_snmp:
-        comm = input('\n--- SNMP credentials ---\nEnter SNMP community string (or press Enter to use "{}"): '.format(args.snmp_community)).strip()
-        if comm:
-            args.snmp_community = comm
+        comm = args.snmp_community
+        if not comm:
+            comm = input('\n--- SNMP credentials ---\nEnter SNMP community string (or press Enter to use "public"): ').strip() or 'public'
+        args.snmp_community = comm
     ssh_args = {'username': args.ssh_user, 'password': args.ssh_pass, 'key_file': args.ssh_key, 'timeout': args.ssh_timeout} if args.enable_ssh and args.ssh_user else None
     winrm_args = {'username': args.winrm_user, 'password': args.winrm_pass, 'ssl': args.winrm_ssl, 'port': args.winrm_port, 'timeout': args.winrm_timeout} if args.enable_winrm and args.winrm_user and args.winrm_pass else None
     snmp_args = {'community': args.snmp_community, 'port': args.snmp_port, 'timeout': args.snmp_timeout} if args.enable_snmp else None
