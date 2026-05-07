@@ -90,7 +90,43 @@ python3 netmapper_v5.py diff --db snapshots.db --old 1 --new 2 --outdir .
 - Collectors run when enabled and when their service ports are open. If a collector fails, the scan continues and stores the failure reason in JSON.
 - Role classification and OS guessing now incorporate SNMP sysDescr and interface data, adding tags like `snmp-managed`, `router`, `printer`, `switch`, `firewall`, `ups`, and `managed-server`.
 
+## iTOP 3.2.x CSV Export
+
+After any scan, NetMapper produces `itop_import/*.csv` files ready for iTOP's **Data Import** wizard. The export uses standard iTOP reconciliation keys and `->` notation for external keys (e.g., `org_id->name`, `location_id->name`).
+
+### Supported classes
+- **Server** — mapped from alive hosts with default or server-like roles
+- **PC** — mapped from alive hosts with PC-like roles
+- **Printer** — mapped from hosts tagged `printer`
+- **NetworkDevice** — mapped from hosts tagged `switch`, `firewall`, `router`, or `ups`
+- **PhysicalInterface** — one row per alive host, linked to its parent CI by name
+
+### CSV columns per class
+- **Server**: `name`, `org_id->name`, `status`, `business_criticity`, `location_id->name`, `brand_id->name`, `model_id->name`, `serialnumber`, `asset_number`, `managementip`, `osfamily_id->name`, `osversion_id->name`, `cpu`, `ram`, `description`
+- **PC**: same as Server plus `type`
+- **Printer**: `name`, `org_id->name`, `status`, `business_criticity`, `location_id->name`, `brand_id->name`, `model_id->name`, `serialnumber`, `asset_number`, `description`
+- **NetworkDevice**: same as Server plus `networkdevicetype_id->name`
+- **PhysicalInterface**: `name`, `connectableci_id->name`, `ipaddress`, `macaddress`, `ipgateway`, `ipmask`, `speed`, `comment`
+
+### Usage with iTOP
+1. Run a scan with the `--itop-org` flag (or use the default `Demo`):
+   ```bash
+   python3 netmapper_v5.py scan "192.168.100.1-192.168.109.253" \
+     --label "iTOP baseline" --outdir . --workers 128 --skip-ping \
+     --enable-snmp --itop-org "My Organization" --itop-location "Main DC"
+   ```
+2. Open iTOP **Admin tools > CSV Import**.
+3. Choose the class (e.g., `Server`), upload `itop_import/Server.csv`, map fields, and run.
+4. Import `PhysicalInterface.csv` **after** the CIs so `connectableci_id->name` resolves correctly.
+
+### CLI options for iTOP export
+- `--itop-org <name>` — target organization (default: `Demo`)
+- `--itop-location <name>` — default location
+- `--itop-brand <name>` — default brand
+- `--itop-model <name>` — default model
+
 ## Notes
 - Collector data is stored inside each host row as JSON.
 - This is a discovery-oriented scanner, not a packet-truth NDR/EDR product.
 - Dash ranges automatically skip `.0` (network) and `.255` (broadcast) addresses.
+- iTOP CSVs are generated from the **same snapshot data** used for the web UI and diff engine, so they are always consistent with the scan results.
