@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-import argparse, concurrent.futures, csv, datetime as dt, ipaddress, json, os, platform, re, socket, sqlite3, subprocess, sys, time
+import argparse, concurrent.futures, csv, datetime as dt, ipaddress, json, os, platform, re, socket, sqlite3, subprocess, sys, time, types
 from pathlib import Path
 
 try:
@@ -617,9 +617,109 @@ def run_list(args):
     rows=conn.execute('SELECT id, created_at, COALESCE(label,""), target_spec, COALESCE(notes,"") FROM snapshots ORDER BY id DESC').fetchall()
     for r in rows: print(f'{r[0]:>4}  {r[1]}  {r[2]}  {r[3]}  {r[4]}')
 
+def _menu_input(prompt, default=''):
+    val = input(f'{prompt} [{default}]: ').strip()
+    return val if val else default
+
+def _menu_bool(prompt, default=True):
+    suffix = 'Y/n' if default else 'y/N'
+    val = input(f'{prompt} [{suffix}]: ').strip().lower()
+    if not val:
+        return default
+    return val in ('y', 'yes', '1', 'true')
+
+def run_menu():
+    while True:
+        print('\n' + '='*50)
+        print('  NetMapper V5 - Menu')
+        print('='*50)
+        print('1. Run Scan')
+        print('2. List Snapshots')
+        print('3. Diff Snapshots')
+        print('4. Quit')
+        print('='*50)
+        choice = input('Choice: ').strip()
+        if choice == '1':
+            args = types.SimpleNamespace()
+            args.targets = [_menu_input('Target range', '192.168.100.1-192.168.109.253')]
+            args.label = _menu_input('Label', 'Scan')
+            args.db = _menu_input('Database file', 'snapshots.db')
+            args.outdir = _menu_input('Output directory', '.')
+            args.workers = int(_menu_input('Workers', '128'))
+            args.skip_ping = _menu_bool('Skip ping (faster)', True)
+            args.ports = None
+
+            args.enable_snmp = _menu_bool('Enable SNMP', True)
+            args.snmp_community = 'public'
+            args.snmp_port = 161
+            args.snmp_timeout = 5
+            if args.enable_snmp:
+                args.snmp_community = _menu_input('SNMP community', 'public')
+
+            args.enable_ssh = _menu_bool('Enable SSH collector', False)
+            args.ssh_user = None
+            args.ssh_pass = None
+            args.ssh_key = None
+            args.ssh_timeout = 5
+            if args.enable_ssh:
+                u, p = _prompt_creds('SSH', need_user=True, need_pass=True, allow_empty_pass=True)
+                args.ssh_user = u
+                args.ssh_pass = p
+
+            args.enable_winrm = _menu_bool('Enable WinRM collector', False)
+            args.winrm_user = None
+            args.winrm_pass = None
+            args.winrm_ssl = False
+            args.winrm_port = None
+            args.winrm_timeout = 8
+            if args.enable_winrm:
+                u, p = _prompt_creds('WinRM', need_user=True, need_pass=True, allow_empty_pass=False)
+                args.winrm_user = u
+                args.winrm_pass = p
+
+            args.itop_org = _menu_input('iTOP Organization', 'Demo')
+            args.itop_location = _menu_input('iTOP Location', '')
+            args.itop_brand = _menu_input('iTOP Brand', '')
+            args.itop_model = _menu_input('iTOP Model', '')
+            args.notes = ''
+            try:
+                run_scan(args)
+            except KeyboardInterrupt:
+                print('\nScan interrupted by user.')
+            input('\nPress Enter to return to menu...')
+        elif choice == '2':
+            args = types.SimpleNamespace()
+            args.db = _menu_input('Database file', 'snapshots.db')
+            try:
+                run_list(args)
+            except Exception as e:
+                print(f'Error: {e}')
+            input('\nPress Enter to return to menu...')
+        elif choice == '3':
+            args = types.SimpleNamespace()
+            args.db = _menu_input('Database file', 'snapshots.db')
+            try:
+                args.old = int(_menu_input('Old snapshot ID', ''))
+                args.new = int(_menu_input('New snapshot ID', ''))
+            except ValueError:
+                print('Invalid snapshot ID.')
+                input('\nPress Enter to return to menu...')
+                continue
+            args.outdir = _menu_input('Output directory', '.')
+            try:
+                run_diff(args)
+            except Exception as e:
+                print(f'Error: {e}')
+            input('\nPress Enter to return to menu...')
+        elif choice == '4':
+            print('Goodbye.')
+            break
+        else:
+            print('Invalid choice. Please enter 1-4.')
+
 def main():
     p=argparse.ArgumentParser(description='NetMapper V5 - scanner with SSH and WinRM collectors, snapshots, diffs, and static web UI')
-    sub=p.add_subparsers(dest='cmd', required=True)
+    sub=p.add_subparsers(dest='cmd')
     s=sub.add_parser('scan', help='Scan and save snapshot')
     s.add_argument('targets', nargs='+')
     s.add_argument('--db', default='snapshots.db')
@@ -660,5 +760,9 @@ def main():
     l=sub.add_parser('list', help='List snapshots')
     l.add_argument('--db', default='snapshots.db')
     l.set_defaults(func=run_list)
-    args=p.parse_args(); args.func(args)
+    args=p.parse_args()
+    if args.cmd is None:
+        run_menu()
+    else:
+        args.func(args)
 if __name__ == '__main__': main()
